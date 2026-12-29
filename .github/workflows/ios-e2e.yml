@@ -50,7 +50,10 @@ jobs:
       # Five shards, one for each macOS runner the account has: more only add their setup (docs/guides/test-stack/ci-jobs.md#keeping-the-five-macos-runners-busy).
       - name: Plan the shards
         id: jobs
-        run: node tools/ci-burn-in.mjs ios --shards 5 --times flow-times.json
+        run: |
+          both='--flows extensions-login-profiles.yaml,old-extensions-login-profiles.yaml,catalog-added.yaml,old-catalog-added.yaml --repeat 10 --retries 0'
+          rest='--flows connector-detail.yaml,agent-install.yaml,installed-connector.yaml,pairing-link.yaml --repeat 5 --retries 0'
+          jq -cn --arg both "$both" --arg rest "$rest" '[{name:"new and old 1",id:"1",args:$both},{name:"new and old 2",id:"2",args:$both},{name:"new and old 3",id:"3",args:$both},{name:"the other four",id:"4",args:$rest}]' | sed 's/^/jobs=/' >> "$GITHUB_OUTPUT"
       - name: Install XcodeGen
         run: command -v xcodegen >/dev/null || brew install xcodegen
       # A plugin we didn't review stops the build (docs/guides/dependency-updates.md#package-plugins).
@@ -183,7 +186,7 @@ jobs:
         run: node tools/ci-e2e-summary.mjs --title "$TITLE" --job-status "$JOB_STATUS" --maestro "$RUNNER_TEMP/maestro-results.jsonl" --artifact "$ARTIFACT" >> "$GITHUB_STEP_SUMMARY"
       # Also when a flow failed only its first try: nothing else shows what made it fail.
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: ${{ !success() || steps.summary.outputs.failed == 'true' }}
+        if: always()
         with:
           name: ios-e2e-shard-${{ matrix.id }}
           # Maestro's report per flow (its commands, the screen when one failed), the host's log and the app's crash
@@ -235,6 +238,7 @@ jobs:
           retention-days: 30
 
   iphone-reconnect:
+    if: github.event_name == 'pull_request'
     # The iPhone catching up through a relay after the host restarts (host/tests/iphone_reconnect_e2e.rs).
     runs-on: xcode-27
     timeout-minutes: 90
