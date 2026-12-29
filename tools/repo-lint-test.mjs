@@ -352,6 +352,14 @@ try {
     write('apps/maestro/a.yaml', flow)
     check(names().includes('maestro-first-tap') === flagged, `${flagged ? 'flags' : 'lets pass'} ${JSON.stringify(flow)}: ${names()}`)
   }
+  // A link waits for the started app's page: iOS gives up on an app that hasn't taken it in 10 seconds.
+  const link = '- openLink:\n    link: app://page\n    optional: true\n'
+  const shown = '- extendedWaitUntil:\n    visible: "Home"\n    timeout: 60000\n'
+  for (const [flow, flagged] of [[start + link, true], ['- launchApp\n- openLink: app://page\n', true], [start + shown + link, false],
+    [`${start}- runFlow:\n    file: subflows/open-link.yaml\n`, false], [shown + link, false]]) {
+    write('apps/maestro/a.yaml', flow)
+    check(names().includes('maestro-first-link') === flagged, `${flagged ? 'flags' : 'lets pass'} ${JSON.stringify(flow)}: ${names()}`)
+  }
   // The rating window comes up after a few sends on the phone, so a flow that sends keeps it away when it starts the app.
   const app = (platform, more = '') => `      - launchApp:\n          appId: com.pokai.Codync.${platform}.dev\n${more}`
   const off = '          arguments:\n            "-reviewInvitationOff": true\n'
