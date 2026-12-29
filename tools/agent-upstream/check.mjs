@@ -158,6 +158,7 @@ async function runAgent(backend, mode, scenarios, server, real) {
     env = real
       ? { ...base, [real.key]: process.env[real.key] }
       : { ...base, ...pointAtMock(backend, { url: mock.url, home, env: base }) };
+    t.env = env;
     await startHost();
     // A real agent has no download to wait out (its CLI is installed) and every turn uses up its plan: its scenario is its one turn.
     if (!real) await t.installed();
