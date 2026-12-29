@@ -6,11 +6,13 @@ import { Text } from '../../components/Text'
 import { IconButton, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { useTr } from '../../lib/use-language'
+import { inline, MarkdownText } from './Markdown'
 import { ThreadLine } from './PermissionCard'
-import { decisionChoice, decisionQuestion } from './requests'
+import { decisionChoice, decisionParts, decisionQuestion } from './requests'
 import './permission-card.css'
 
-/** The card a bot's `request_decision` puts in the chat: its question, a numbered row per option (the suggested one
+/** The card a bot's `request_decision` puts in the chat: its question (the first line is the title, what follows reads
+ *  as a message does, Markdown included), a numbered row per option (the suggested one
  *  marked), a last row for the user's own words, and what was picked. The bot's call returned when it asked: a press
  *  (`respondDecision`) reaches the bot as the user's next message; own words go as an ordinary message, which the
  *  computer takes as the answer. The card stays open past the bot's turn until it is answered. An answer that waits for
@@ -28,22 +30,26 @@ export function DecisionCard({ entry, answering, respond, reply, sendNow }: {
   const tr = useTr()
   const d = entry.data
   const status = d.status as DecisionStatus | undefined
-  const question = useRef<HTMLElement>(null)
+  const question = useRef<HTMLDivElement>(null)
   const { expanded, height, toggle, settle } = useExpand(question)
   const clamped = useClamped(question, expanded)
   const pending = status === 'pending'
   const choices = d.choices ?? []
   const chosen = d.selected ? decisionChoice(d, d.selected, tr) : null
   const suggested = d.recommended ?? null
+  const { title, details } = decisionParts(decisionQuestion(d, tr))
   return (
     // The task's row on the bot's Details finds its card by this.
     <div className="agent-inset">
       <VStack gap={12} className="permission-card decision-card">
         <HStack gap={8} align="flex-start">
           <div className="decision-card-question-box" style={{ maxHeight: height ?? undefined }} onTransitionEnd={settle}>
-            <Text ref={question} as="div" size="headline" weight="semibold" tone="text" lines={expanded ? undefined : 4} className="selectable permission-card-title decision-card-question">
-              {decisionQuestion(d, tr)}
-            </Text>
+            <div ref={question} className={`selectable decision-card-question${expanded ? '' : ' folded'}${clamped && !expanded ? ' cut' : ''}`}>
+              <VStack gap={8}>
+                <Text as="div" size="headline" weight="semibold" tone="text" className="permission-card-title">{inline(title)}</Text>
+                {details ? <MarkdownText text={details} /> : null}
+              </VStack>
+            </div>
           </div>
           {expanded || clamped ? (
             <IconButton title={expanded ? 'Collapse' : 'Expand'} icon={expanded ? 'chevron.up' : 'chevron.down'} size={24} className="decision-card-more" onClick={toggle} />
@@ -138,6 +144,7 @@ function useExpand(ref: React.RefObject<HTMLElement | null>) {
   const [expanded, setExpanded] = useState(false)
   const [collapsing, setCollapsing] = useState(false)
   const [height, setHeight] = useState<number | null>(null)
+  const folded = useRef(0)
   const toggle = () => {
     const el = ref.current
     if (!el) return
@@ -148,13 +155,14 @@ function useExpand(ref: React.RefObject<HTMLElement | null>) {
     }
     const from = el.getBoundingClientRect().height
     if (!expanded) {
+      folded.current = from
       setHeight(from)
       setExpanded(true)
       requestAnimationFrame(() => setHeight(el.scrollHeight))
     } else {
       setHeight(from)
       setCollapsing(true)
-      requestAnimationFrame(() => setHeight(Number.parseFloat(getComputedStyle(el).lineHeight) * 4))
+      requestAnimationFrame(() => setHeight(folded.current))
     }
   }
   const settle = () => {
@@ -173,7 +181,9 @@ function useClamped(ref: React.RefObject<HTMLElement | null>, expanded: boolean)
   useEffect(() => {
     const el = ref.current
     if (!el || expanded) return
-    const observer = new ResizeObserver(() => setClamped(el.scrollHeight > el.clientHeight + 1))
+    // Only at its full height: a line's half-leading reaches past the box (`.md-spaced`), so shorter text overflows a little.
+    const full = () => el.clientHeight >= Math.floor(Number.parseFloat(getComputedStyle(el).maxHeight))
+    const observer = new ResizeObserver(() => setClamped(full() && el.scrollHeight > el.clientHeight + 1))
     observer.observe(el)
     return () => observer.disconnect()
   }, [ref, expanded])

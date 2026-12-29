@@ -80,8 +80,17 @@
 }
 
 /* A choice card: the question, a numbered row per option and one for the user's own words, then what was picked. */
-.decision-card-question {
+.decision-card-question .permission-card-title {
   white-space: pre-wrap;
+}
+/* Folded, it shows about ten lines; the last of them fades where more follows. */
+.decision-card-question.folded {
+  max-height: 13lh;
+  padding-bottom: var(--space-4);
+  overflow: hidden;
+}
+.decision-card-question.cut {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
 }
 .decision-card-question-box {
   flex: 1;

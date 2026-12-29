@@ -9,6 +9,7 @@ import type { BotStore } from '../store/bot-store'
 import { botDetail } from './tray-summary'
 import { permissionHeadline, sortedOptions } from './chat/PermissionCard'
 import { decisionChoice, decisionQuestion, networkTitle, permissionOptionLabel, saysMore } from './chat/requests'
+import { plainMarkdown } from './chat/markdown-inline'
 import { toolTitle } from './chat/tool-labels'
 import { trNow } from '../lib/tr-now.ts'
 
@@ -93,7 +94,7 @@ function pendingCards({ ref, bot, store }: RosterItem): IslandPermission[] {
         entryId: e.id,
         bot: { customIcon: author.customIcon, name: author.name, shape: author.avatarShape, color: author.avatarColor, backend: store.backendName(author.backend) },
         headline: e.data.decision ? trNow('Asks you to choose') : permissionHeadline(e.data.toolKind),
-        title: e.data.decision ? decisionQuestion(e.data, trNow) : (networkTitle(e.data, trNow) ?? toolTitle(e.data, trNow) ?? e.data.title ?? ''),
+        title: e.data.decision ? plainMarkdown(decisionQuestion(e.data, trNow)) : (networkTitle(e.data, trNow) ?? toolTitle(e.data, trNow) ?? e.data.title ?? ''),
         more: e.kind === 'permission' && saysMore(e.data),
         options: e.data.decision
           ? (e.data.choices ?? []).map((c) => ({ id: c, label: decisionChoice(e.data, c, trNow), kind: 'choice' }))

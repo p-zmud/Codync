@@ -82,3 +82,13 @@ function emphasis(text: string, codes: string[], inLink = false): Inline[] {
   }
   return out
 }
+
+/** Markdown as plain words, for places that draw none (the notch island): no markers, a link as its label. */
+export function plainMarkdown(text: string): string {
+  const words = (piece: Inline): string =>
+    typeof piece === 'string' ? piece : piece.kind === 'code' ? piece.text : piece.children.map(words).join('')
+  return text
+    .split('\n')
+    .map((line) => parseInline(line.replace(/^\s*(?:#+|>) ?/, '')).map(words).join(''))
+    .join('\n')
+}

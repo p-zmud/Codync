@@ -3,7 +3,7 @@ import { test } from 'node:test'
 import type { Entry, EntryData } from '@shared/models'
 import { translate } from '../../../shared/l10n.ts'
 import {
-  decisionChoice, decisionQuestion, grantOptionLabel, isGrantRequest, isNetworkRequest, isSettledRequest, networkTitle, permissionOptionLabel, permissionOutcomeLabel,
+  decisionChoice, decisionParts, decisionQuestion, grantOptionLabel, isGrantRequest, isNetworkRequest, isSettledRequest, networkTitle, permissionOptionLabel, permissionOutcomeLabel,
   requestDetail, requestEnding, requestIcon, requestLine, requestName, requestParams, requestSays, requestState, runWords, saysMore, sentText,
 } from './requests.ts'
 
@@ -184,4 +184,9 @@ test("a network card reads in the app's words, whatever name the host sends for 
   assert.equal(permissionOutcomeLabel('answered', 'conversation', [conversation], tr), 'Allowed for this conversation')
   assert.equal(networkTitle({ network: { host: 'registry.npmjs.org', bot: 'Shop' } }, tr), 'Connect to registry.npmjs.org')
   assert.equal(isNetworkRequest({}), false)
+})
+
+test("a choice card's first line is its title and the rest its details", () => {
+  assert.deepEqual(decisionParts('Add the comment?'), { title: 'Add the comment?', details: '' })
+  assert.deepEqual(decisionParts('Add the comment?\n\n[Task](https://example.com)\n> Please check'), { title: 'Add the comment?', details: '[Task](https://example.com)\n> Please check' })
 })

@@ -1,7 +1,7 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
-import { parseInline, boldMarkerBesideCode, type Inline } from './markdown-inline.ts'
+import { parseInline, boldMarkerBesideCode, type Inline, plainMarkdown } from './markdown-inline.ts'
 
 /** The cases every client's renderer checks (docs/reference/fixtures/bare-links.json). */
 const bareLinkCases = () =>
@@ -73,4 +73,8 @@ test('a `_` or `*` inside a bare address stays the address, not emphasis', () =>
 test('an address touching a code span, or in an unparsed link address, stays text', () => {
   assert.deepEqual(links(parseInline('[x](https://a.dev/`b`)')), [])
   assert.deepEqual(links(parseInline('https://a.dev/`b`')), [])
+})
+
+test('plain words drop the markers and keep a link as its label', () => {
+  assert.equal(plainMarkdown('## Add it?\n[Task](https://example.com) · **today**\n> `b` only'), 'Add it?\nTask · today\nb only')
 })

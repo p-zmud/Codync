@@ -225,6 +225,11 @@ export function decisionQuestion(d: EntryData, tr: (s: string) => string): strin
   const [asks] = question.split('\n\n', 1)
   return tr(asks) + question.slice(asks.length)
 }
+/** A question's title (its first line) and what follows it, which the card draws as a message's Markdown. */
+export function decisionParts(question: string): { title: string; details: string } {
+  const [title, ...rest] = question.trim().split('\n')
+  return { title, details: rest.join('\n').trim() }
+}
 
 /** A message in the user's place as its bubble shows it: the computer's own sentence (`ours`) in the app's language, what someone wrote as it is. */
 export const sentText = (d: EntryData, tr: (s: string) => string) => (d.ours ? tr(d.text ?? '') : d.text ?? '')
