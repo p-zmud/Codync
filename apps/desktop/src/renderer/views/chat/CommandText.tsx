@@ -6,6 +6,7 @@ import { useStore } from '../../store/context'
 import { usePlugins } from '../marketplace/plugins'
 import { isGroup, type Entry } from '@shared/models'
 import { sentText } from './requests'
+import { IconText } from './InlineIcon'
 import { CommandIcon } from './CommandIcon'
 import { capsuleShows, sentPieces } from './command-capsules'
 import { capsules as capsulesOf, chatCommands, slashCommands } from './slash-commands'
@@ -34,6 +35,8 @@ export function SentText({ entry, botId = entry.botId }: { entry: Entry; botId?:
     unresolvedReported.add(entry.id)
     analytics.track({ event: 'command_bubble_unresolved', where: inThread ? 'thread' : 'chat' })
   }, [entry.id, unresolved, inThread])
+  // An option picked on a choice card shows its icons here too.
+  if (entry.data.from === 'decision') return <span data-find-text><IconText text={text} /></span>
   if (!text.includes('/')) return <span data-find-text>{text}</span>
   return <CommandText botId={botId} text={text} written={entry.data.from === 'host' || !!entry.data.mcp} />
 }

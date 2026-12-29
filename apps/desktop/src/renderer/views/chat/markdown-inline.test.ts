@@ -54,8 +54,8 @@ test('a code span in a link address leaves it text', () => {
 
 /** Every link among `pieces`, in order, as [label, url]. */
 function links(pieces: Inline[]): [string, string][] {
-  const text = (p: Inline): string => (typeof p === 'string' ? p : p.kind === 'code' ? p.text : p.children.map(text).join(''))
-  return pieces.flatMap((p): [string, string][] => (typeof p === 'string' || p.kind === 'code' ? [] : p.kind === 'link' ? [[text(p), p.url]] : links(p.children)))
+  const text = (p: Inline): string => (typeof p === 'string' ? p : p.kind === 'code' ? p.text : p.kind === 'icon' ? '' : p.children.map(text).join(''))
+  return pieces.flatMap((p): [string, string][] => (typeof p === 'string' || p.kind === 'code' || p.kind === 'icon' ? [] : p.kind === 'link' ? [[text(p), p.url]] : links(p.children)))
 }
 
 test('bare web addresses link as every client links them', () => {

@@ -56,7 +56,7 @@ test('choice buttons preserve numeric labels and show the same answer after a la
     await expect(card.locator('button.decision-option')).toHaveCount(2)
     await expect(card.getByPlaceholder('Something else')).toBeVisible()
     await expect(card).toContainText('Suggested')
-    await card.getByRole('button', { name: 'Expand', exact: true }).click()
+    await card.getByRole('button', { name: 'Show more', exact: true }).click()
     await expect(card.locator('.decision-card-question')).not.toHaveClass(/folded/)
     await expect(card).toContainText('Last line matters')
     await shoot(card, testInfo.outputPath('decision-en-pending-expanded.png'))

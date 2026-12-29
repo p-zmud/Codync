@@ -83,23 +83,20 @@
 .decision-card-question .permission-card-title {
   white-space: pre-wrap;
 }
-/* Folded, it shows about ten lines; the last of them fades where more follows. */
-.decision-card-question.folded {
-  max-height: 13lh;
+/* Its padding leaves room for the letters' tails; unfolding grows it to the whole question in one motion. */
+.decision-card-question {
+  max-height: max-content;
   padding-bottom: var(--space-4);
   overflow: hidden;
-}
-.decision-card-question.cut {
-  mask-image: linear-gradient(to bottom, #000 calc(100% - 2lh), transparent);
-}
-.decision-card-question-box {
-  flex: 1;
-  min-width: 0;
-  overflow: hidden;
+  interpolate-size: allow-keywords;
   transition: max-height var(--layout);
 }
-.decision-card-more {
-  flex: none;
+/* Folded, it shows about ten lines; the last of them fades above Show more. */
+.decision-card-question.folded {
+  max-height: 13lh;
+}
+.decision-card-question.cut {
+  mask-image: linear-gradient(to bottom, #000 calc(100% - 3lh), transparent);
 }
 /* The rows' fill reaches past the question's edge so their numbers line up under it. */
 .decision-options {

@@ -1,9 +1,11 @@
 import { firstBareLink } from './bare-links.ts'
+import { ICON_CODE, withoutIcons } from './inline-icons.ts'
 
 /** A piece of a Markdown line: plain text, a code span, or a styled run of pieces (`Markdown.tsx` draws them). */
 export type Inline =
   | string
   | { kind: 'code'; text: string }
+  | { kind: 'icon'; name: string }
   | { kind: 'strong' | 'em' | 'strike'; children: Inline[] }
   | { kind: 'link'; url: string; children: Inline[]; bare?: true }
 
@@ -28,6 +30,7 @@ export function parseInline(text: string): Inline[] {
 export function boldMarkerBesideCode(pieces: Inline[]): boolean {
   return pieces.some((p, i) => {
     if (typeof p === 'string') return false
+    if (p.kind === 'icon') return false
     if (p.kind !== 'code') return boldMarkerBesideCode(p.children)
     const before = pieces[i - 1]
     const after = pieces[i + 1]
@@ -45,9 +48,10 @@ function withCode(text: string, codes: string[]): Inline[] {
 
 /** Links (a code span in the address leaves the link text), **bold** / __bold__, ~~strike~~, *italic* (no space just
  * inside its stars, so `*.js and *.ts` stay as they are), _italic_ between words, and a bare web address (`bare-links.ts`)
- * that starts before any of them, so a `_` or `*` inside it stays the address's. `inLink`: a link's label, where a bare
+ * that starts before any of them, so a `_` or `*` inside it stays the address's; an icon's `:name:` (`inline-icons.ts`). `inLink`: a link's label, where a bare
  * address is the label's text and gets no link of its own. */
-const pattern = /\[([^\]]+)\]\(([^)\s\uE000\uE001]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*(?!\s)([^*\n]+)(?<!\s)\*|(?<![\w])_([^_\n]+)_(?![\w])/
+const styled = /\[([^\]]+)\]\(([^)\s\uE000\uE001]+)\)|\*\*([^*]+)\*\*|__([^_]+)__|~~([^~]+)~~|\*(?!\s)([^*\n]+)(?<!\s)\*|(?<![\w])_([^_\n]+)_(?![\w])/
+const pattern = new RegExp(`${styled.source}|${ICON_CODE}`)
 function emphasis(text: string, codes: string[], inLink = false): Inline[] {
   const out: Inline[] = []
   let rest = text
@@ -76,6 +80,7 @@ function emphasis(text: string, codes: string[], inLink = false): Inline[] {
     if (m[1] !== undefined) out.push({ kind: 'link', url: m[2]!, children: emphasis(m[1], codes, true) })
     else if (m[3] !== undefined || m[4] !== undefined) out.push({ kind: 'strong', children: emphasis(m[3] ?? m[4]!, codes, inLink) })
     else if (m[5] !== undefined) out.push({ kind: 'strike', children: emphasis(m[5], codes, inLink) })
+    else if (m[8] !== undefined) out.push({ kind: 'icon', name: m[8] })
     else out.push({ kind: 'em', children: emphasis(m[6] ?? m[7]!, codes, inLink) })
     rest = rest.slice(m.index + m[0].length)
     ahead += m.index + m[0].length
@@ -83,12 +88,12 @@ function emphasis(text: string, codes: string[], inLink = false): Inline[] {
   return out
 }
 
-/** Markdown as plain words, for places that draw none (the notch island): no markers, a link as its label. */
+/** Markdown as plain words, for places that draw none (the notch island): no markers or icons, a link as its label. */
 export function plainMarkdown(text: string): string {
   const words = (piece: Inline): string =>
-    typeof piece === 'string' ? piece : piece.kind === 'code' ? piece.text : piece.children.map(words).join('')
+    typeof piece === 'string' ? piece : piece.kind === 'code' ? piece.text : piece.kind === 'icon' ? '' : piece.children.map(words).join('')
   return text
     .split('\n')
-    .map((line) => parseInline(line.replace(/^\s*(?:#+|>) ?/, '')).map(words).join(''))
+    .map((line) => parseInline(withoutIcons(line.replace(/^\s*(?:#+|>) ?/, ''))).map(words).join(''))
     .join('\n')
 }

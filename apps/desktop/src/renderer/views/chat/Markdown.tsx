@@ -8,6 +8,8 @@ import { Hairline } from '../../components/Controls'
 import { AnchoredMenu, useContextMenu, type MenuItem } from '../../components/Menu'
 import { HStack, VStack } from '../../components/Stack'
 import { Text } from '../../components/Text'
+import { InlineIcon, LinkLogos } from './InlineIcon'
+import { linkBrand } from './inline-icons.ts'
 import { OpenBeside } from './panel-opener'
 import { ReplyAuthor } from './reply-author'
 import './markdown.css'
@@ -21,14 +23,15 @@ import './markdown.css'
 export function inline(text: string, key = 'i'): ReactNode[] {
   const pieces = parseInline(text)
   if (boldMarkerBesideCode(pieces)) reportMarkdownMarker()
-  return pieces.map((piece, i) => draw(piece, `${key}${i}`))
+  return drawAll(pieces, key)
 }
 
 /**
  * A reply's web or mail link: a click opens it in the browser (`link_opened` as `markdown`, or `bare_url` for an address
- * written out bare); its menu also opens a web page in a Browser tab beside the bot's chat, and copies the address.
+ * written out bare); in a choice card it starts with its service's logo, unless the bot put an icon there (`marked`). Its menu also opens a web page in a Browser tab beside the bot's chat, and copies the address.
  */
-function LinkAnchor({ url, bare, children }: { url: string; bare: boolean; children: ReactNode }) {
+function LinkAnchor({ url, bare, marked, children }: { url: string; bare: boolean; marked: boolean; children: ReactNode }) {
+  const logo = useContext(LinkLogos) && !marked ? linkBrand(url) : null
   const menu = useContextMenu()
   const beside = useContext(OpenBeside)
   const author = useContext(ReplyAuthor)
@@ -42,6 +45,7 @@ function LinkAnchor({ url, bare, children }: { url: string; bare: boolean; child
   return (
     <>
       <a href={url} title={url} className="md-link" onClick={(e) => { e.preventDefault(); open() }} onContextMenu={menu.onContextMenu}>
+        {logo ? <InlineIcon name={logo} lead /> : null}
         {children}
       </a>
       <AnchoredMenu open={menu.open} onClose={menu.close} point={menu.point} items={items} />
@@ -49,10 +53,21 @@ function LinkAnchor({ url, bare, children }: { url: string; bare: boolean; child
   )
 }
 
-function draw(piece: Inline, key: string): ReactNode {
+const isIcon = (piece?: Inline) => typeof piece === 'object' && piece.kind === 'icon'
+
+function drawAll(pieces: Inline[], key: string): ReactNode[] {
+  return pieces.map((piece, i) => {
+    const before = pieces[i - 1]
+    return draw(piece, `${key}${i}`, isIcon(before) || (before === ' ' && isIcon(pieces[i - 2])))
+  })
+}
+
+/** `marked`: an icon stands right before it. */
+function draw(piece: Inline, key: string, marked: boolean): ReactNode {
   if (typeof piece === 'string') return piece
+  if (piece.kind === 'icon') return <InlineIcon key={key} name={piece.name} />
   if (piece.kind === 'code') return <code key={key} dir="ltr" className="md-code-span">{piece.text}</code>
-  const children = piece.children.map((child, i) => draw(child, `${key}-${i}`))
+  const children = drawAll(piece.children, `${key}-`)
   switch (piece.kind) {
     case 'strong':
       return <strong key={key} className="md-strong">{children}</strong>
@@ -63,7 +78,7 @@ function draw(piece: Inline, key: string): ReactNode {
     case 'link': {
       const url = piece.url
       // A path or other address on the computer can't open from here: its label stays plain text.
-      return isWebLink(url) ? <LinkAnchor key={key} url={url} bare={!!piece.bare}>{children}</LinkAnchor> : <span key={key}>{children}</span>
+      return isWebLink(url) ? <LinkAnchor key={key} url={url} bare={!!piece.bare} marked={marked || isIcon(piece.children[0])}>{children}</LinkAnchor> : <span key={key}>{children}</span>
     }
   }
 }

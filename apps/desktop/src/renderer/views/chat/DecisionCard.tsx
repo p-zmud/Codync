@@ -6,7 +6,9 @@ import { Text } from '../../components/Text'
 import { IconButton, Spinner } from '../../components/Controls'
 import { Icon } from '../../components/Icon'
 import { useTr } from '../../lib/use-language'
+import { IconText, LinkLogos } from './InlineIcon'
 import { inline, MarkdownText } from './Markdown'
+import { FoldToggle } from './MessageFold'
 import { ThreadLine } from './PermissionCard'
 import { decisionChoice, decisionParts, decisionQuestion } from './requests'
 import './permission-card.css'
@@ -31,7 +33,7 @@ export function DecisionCard({ entry, answering, respond, reply, sendNow }: {
   const d = entry.data
   const status = d.status as DecisionStatus | undefined
   const question = useRef<HTMLDivElement>(null)
-  const { expanded, height, toggle, settle } = useExpand(question)
+  const [expanded, setExpanded] = useState(false)
   const clamped = useClamped(question, expanded)
   const pending = status === 'pending'
   const choices = d.choices ?? []
@@ -42,19 +44,17 @@ export function DecisionCard({ entry, answering, respond, reply, sendNow }: {
     // The task's row on the bot's Details finds its card by this.
     <div className="agent-inset">
       <VStack gap={12} className="permission-card decision-card">
-        <HStack gap={8} align="flex-start">
-          <div className="decision-card-question-box" style={{ maxHeight: height ?? undefined }} onTransitionEnd={settle}>
-            <div ref={question} className={`selectable decision-card-question${expanded ? '' : ' folded'}${clamped && !expanded ? ' cut' : ''}`}>
+        <div>
+          <div ref={question} className={`selectable decision-card-question${expanded ? '' : ' folded'}${clamped && !expanded ? ' cut' : ''}`}>
+            <LinkLogos value>
               <VStack gap={8}>
                 <Text as="div" size="headline" weight="semibold" tone="text" className="permission-card-title">{inline(title)}</Text>
                 {details ? <MarkdownText text={details} /> : null}
               </VStack>
-            </div>
+            </LinkLogos>
           </div>
-          {expanded || clamped ? (
-            <IconButton title={expanded ? 'Collapse' : 'Expand'} icon={expanded ? 'chevron.up' : 'chevron.down'} size={24} className="decision-card-more" onClick={toggle} />
-          ) : null}
-        </HStack>
+          {expanded || clamped ? <FoldToggle fold={{ expanded, toggle: () => setExpanded(!expanded) }} /> : null}
+        </div>
         <ThreadLine entry={entry} />
         {pending ? (
           <VStack gap={2} className="decision-options">
@@ -67,7 +67,7 @@ export function DecisionCard({ entry, answering, respond, reply, sendNow }: {
               >
                 <OptionBadge>{answering === choice ? <Spinner size={12} /> : i + 1}</OptionBadge>
                 <HStack gap={10} wrap grow>
-                  <Text size="body" weight={suggested === i ? 'semibold' : 'regular'} tone="text" grow="words" className="decision-option-label">{decisionChoice(d, choice, tr)}</Text>
+                  <Text size="body" weight={suggested === i ? 'semibold' : 'regular'} tone="text" grow="words" className="decision-option-label"><IconText text={decisionChoice(d, choice, tr)} /></Text>
                   {suggested === i ? <Text size="caption" tone="tertiary">{tr('Suggested')}</Text> : null}
                 </HStack>
               </Action>
@@ -82,7 +82,7 @@ export function DecisionCard({ entry, answering, respond, reply, sendNow }: {
                 <Icon name={status === 'answered' ? 'checkmark' : 'clock'} size={10} color="var(--secondary)" />
                 <Text as="div" size="caption" weight="medium" tone="secondary" className="decision-outcome">
                   {status === 'answered' && chosen
-                    ? (d.forUser ? `${chosen} · ${tr('Answered for you')}` : chosen)
+                    ? <><IconText text={chosen} />{d.forUser ? ` · ${tr('Answered for you')}` : null}</>
                     : d.askedAgain ? tr('Asked again below') : tr('No answer — the bot moved on')}
                 </Text>
               </HStack>
@@ -138,44 +138,7 @@ function OwnAnswer({ disabled, reply }: { disabled: boolean; reply: (text: strin
   )
 }
 
-/** Expands and collapses the clamped question with an animated height (`--layout`): the box's max-height runs from the
- *  height it has to the height it will have, and is lifted once it settles so the text can reflow. */
-function useExpand(ref: React.RefObject<HTMLElement | null>) {
-  const [expanded, setExpanded] = useState(false)
-  const [collapsing, setCollapsing] = useState(false)
-  const [height, setHeight] = useState<number | null>(null)
-  const folded = useRef(0)
-  const toggle = () => {
-    const el = ref.current
-    if (!el) return
-    // Reduced motion (`--layout: 0s`) fires no transitionend: switch straight away.
-    if (el.parentElement && getComputedStyle(el.parentElement).transitionDuration === '0s') {
-      setExpanded(!expanded)
-      return
-    }
-    const from = el.getBoundingClientRect().height
-    if (!expanded) {
-      folded.current = from
-      setHeight(from)
-      setExpanded(true)
-      requestAnimationFrame(() => setHeight(el.scrollHeight))
-    } else {
-      setHeight(from)
-      setCollapsing(true)
-      requestAnimationFrame(() => setHeight(folded.current))
-    }
-  }
-  const settle = () => {
-    if (collapsing) {
-      setCollapsing(false)
-      setExpanded(false)
-    }
-    setHeight(null)
-  }
-  return { expanded, height, toggle, settle }
-}
-
-/** Whether the clamped question hides lines, so the expand button only shows when there is more to read. */
+/** Whether the clamped question hides lines, so Show more only shows when there is more to read. */
 function useClamped(ref: React.RefObject<HTMLElement | null>, expanded: boolean) {
   const [clamped, setClamped] = useState(false)
   useEffect(() => {
